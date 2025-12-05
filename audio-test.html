@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Audio Test</title>
+</head>
+
+<body>
+    <h1>Audio Playback Test</h1>
+    <button onclick="testAudio()">Test Audio Playback</button>
+    <div id="log"></div>
+
+    <script>
+        function log(msg) {
+            document.getElementById('log').innerHTML += msg + '<br>';
+        }
+
+        async function testAudio() {
+            try {
+                log('Creating AudioContext...');
+                const ctx = new (window.AudioContext || window.webkitAudioContext)({
+                    sampleRate: 24000
+                });
+
+                log('AudioContext state: ' + ctx.state);
+
+                if (ctx.state === 'suspended') {
+                    log('Resuming AudioContext...');
+                    await ctx.resume();
+                    log('AudioContext state after resume: ' + ctx.state);
+                }
+
+                log('Creating 440Hz test tone...');
+                const duration = 1;
+                const sampleRate = 24000;
+                const numSamples = duration * sampleRate;
+
+                const audioBuffer = ctx.createBuffer(1, numSamples, sampleRate);
+                const channelData = audioBuffer.getChannelData(0);
+
+                // Generate 440Hz sine wave
+                for (let i = 0; i < numSamples; i++) {
+                    channelData[i] = Math.sin(2 * Math.PI * 440 * i / sampleRate) * 0.3;
+                }
+
+                log('Playing tone...');
+                const source = ctx.createBufferSource();
+                source.buffer = audioBuffer;
+                source.connect(ctx.destination);
+                source.start();
+
+                source.onended = () => {
+                    log('✅ Audio playback completed! If you heard a beep, audio is working.');
+                    ctx.close();
+                };
+
+            } catch (error) {
+                log('❌ Error: ' + error.message);
+            }
+        }
+    </script>
+</body>
+
+</html>
